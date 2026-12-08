@@ -2018,31 +2018,31 @@ export default function App() {
                         return (
                           <div key={seg.id} className="bg-[#090c14] border border-white/10 rounded-xl p-3.5 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 text-[11px] font-mono">
-                                <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold">#{seg.id}</span>
-                                <input
-                                  value={seg.startTime}
-                                  onChange={(e) => {
-                                    const copy = [...segments];
-                                    copy[realIdx].startTime = e.target.value;
-                                    setSegments(copy);
-                                  }}
-                                  className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
-                                  dir="ltr"
-                                />
-                                <span className="text-slate-500">→</span>
-                                <input
-                                  value={seg.endTime}
-                                  onChange={(e) => {
-                                    const copy = [...segments];
-                                    copy[realIdx].endTime = e.target.value;
-                                    setSegments(copy);
-                                  }}
-                                  className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
-                                  dir="ltr"
-                                />
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                                <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold shrink-0">#{seg.id}</span>
+                                <div className="flex items-center gap-1.5" dir="ltr">
+                                  <input
+                                    value={seg.startTime}
+                                    onChange={(e) => {
+                                      const copy = [...segments];
+                                      copy[realIdx].startTime = e.target.value;
+                                      setSegments(copy);
+                                    }}
+                                    className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
+                                  />
+                                  <span className="text-slate-500">→</span>
+                                  <input
+                                    value={seg.endTime}
+                                    onChange={(e) => {
+                                      const copy = [...segments];
+                                      copy[realIdx].endTime = e.target.value;
+                                      setSegments(copy);
+                                    }}
+                                    className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
+                                  />
+                                </div>
                                 {spd && (
-                                  <span className={`px-2 py-0.5 rounded-full border text-[10px] font-sans ${spd.color}`}>
+                                  <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-sans whitespace-nowrap shrink-0 ${spd.color}`}>
                                     {wpm} {t.wpmUnit} • {spd.label}
                                   </span>
                                 )}
