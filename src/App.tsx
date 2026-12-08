@@ -2028,7 +2028,7 @@ export default function App() {
                                       copy[realIdx].startTime = e.target.value;
                                       setSegments(copy);
                                     }}
-                                    className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
+                                    className="w-28 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
                                   />
                                   <span className="text-slate-500">→</span>
                                   <input
@@ -2038,7 +2038,7 @@ export default function App() {
                                       copy[realIdx].endTime = e.target.value;
                                       setSegments(copy);
                                     }}
-                                    className="w-24 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
+                                    className="w-28 bg-[#111624] border border-white/10 rounded px-2 py-0.5 text-center"
                                   />
                                 </div>
                                 {spd && (
