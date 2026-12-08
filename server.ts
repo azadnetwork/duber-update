@@ -614,17 +614,33 @@ async function translateBatchWithVerification(
   const { targetLanguage, toneInstructions, shorteningInstructions, startIndex, onLog, customApiKey } = options;
   const aiClient = getGeminiAiClient(customApiKey);
 
-  const rawSrt = batch
-    .map((seg, i) => `${i + 1}\n${seg.startTime} --> ${seg.endTime}\n${seg.text}`)
+  const enrichedItems = batch.map((seg, i) => {
+    const startMs = parseTimeToMs(seg.startTime);
+    const endMs = parseTimeToMs(seg.endTime);
+    const durationSec = Math.max(0.5, Number(((endMs - startMs) / 1000).toFixed(2)));
+    const maxWords = Math.max(2, Math.round(durationSec * 2.1));
+    return {
+      index: i + 1,
+      startTime: seg.startTime,
+      endTime: seg.endTime,
+      durationSec,
+      maxWords,
+      text: seg.text,
+    };
+  });
+
+  const rawSrt = enrichedItems
+    .map((item) => `[#${item.index} | ${item.durationSec}s | max ~${item.maxWords} words]\n${item.startTime} --> ${item.endTime}\n${item.text}`)
     .join("\n\n");
 
-  const prompt = `Translate the following SRT subtitles to ${targetLanguage}.
-Keep the exact same subtitle indices (1 to ${batch.length}) and timestamps (HH:MM:SS,mmm).
-Only translate the actual spoken text.
+  const prompt = `Translate the following ${batch.length} subtitle segments to ${targetLanguage}.
+Each segment shows its exact speaking window in seconds and recommended maximum word count (maxWords) for natural dubbing sync.
 ${toneInstructions}
 ${shorteningInstructions}
-CRITICAL REQUIREMENT: You MUST translate and return all ${batch.length} subtitle items without skipping any index.
-Return ONLY the translated raw SRT text. Do not include any explanations, prefaces, or markdown blocks (like \`\`\`srt).
+CRITICAL REQUIREMENT:
+1. Return ALL ${batch.length} segments in the exact same order (index 1 to ${batch.length}) with the exact same startTime and endTime.
+2. Respect each segment's durationSec and maxWords so the dubbed voice fits comfortably without rushing or overlapping.
+3. Return ONLY raw SRT format (index, HH:MM:SS,mmm --> HH:MM:SS,mmm, translated text). Do NOT include the [duration/max words] bracket header in the output, and do NOT wrap in markdown code fences.
 
 Subtitles content:
 ${rawSrt}`;
@@ -2712,7 +2728,7 @@ async function dubBackground(jobId: string, params: any) {
 
     const ratioR = adjustedTotalWindow > 0 ? totalNatural / adjustedTotalWindow : 1.0;
     const baseFactor = balanceSpeed && ratioR > 1.0 ? Math.min(ratioR, 1.3) : 1.0;
-    const hardCap = balanceSpeed ? maxSpeedFactor : 1.4;
+    const hardCap = balanceSpeed ? maxSpeedFactor : 1.75;
 
     const finalPaths: string[] = [];
 
