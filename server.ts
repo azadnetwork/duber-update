@@ -422,10 +422,16 @@ async function transcribeSingleAudioSlice(
           if (Array.isArray(jsonArr) && jsonArr.length > 0) {
             const validItems = jsonArr.filter((item: any) => item && item.startTime && item.endTime && String(item.text || "").trim());
             if (validItems.length > 0) {
-              srtOut = validItems
-                .map((item: any, idx: number) => `${idx + 1}\n${String(item.startTime).trim().replace(".", ",")} --> ${String(item.endTime).trim().replace(".", ",")}\n${String(item.text).trim()}`)
+              const rawJoined = validItems
+                .map((item: any, idx: number) => `${idx + 1}\n${String(item.startTime).trim()} --> ${String(item.endTime).trim()}\n${String(item.text).trim()}`)
                 .join("\n\n");
-              parsedCount = validItems.length;
+              const normalized = parseSrt(rawJoined);
+              if (normalized.length > 0) {
+                srtOut = normalized
+                  .map((seg, idx) => `${idx + 1}\n${seg.startTime} --> ${seg.endTime}\n${seg.text}`)
+                  .join("\n\n");
+                parsedCount = normalized.length;
+              }
             }
           }
         } catch {
@@ -1015,34 +1021,36 @@ function parseSrt(srtContent: string): SrtSegment[] {
 
   const segments: SrtSegment[] = [];
 
-  // Helper to standardise times to "HH:MM:SS,mmm"
+  // Helper to standardise times to "HH:MM:SS,mmm" (handles MM:SS:mmm, HH:MM:SS:mmm, MM:SS.mmm, etc.)
   function padTime(timeStr: string): string {
-    timeStr = timeStr.trim().replace(".", ",");
-    const parts = timeStr.split(":");
-    let formatted = timeStr;
-    if (parts.length === 2) {
-      formatted = "00:" + timeStr;
+    let t = timeStr.trim().replace(".", ",");
+    const colonParts = t.split(":");
+    // Handle HH:MM:SS:mmm (4 colon parts)
+    if (colonParts.length === 4 && !t.includes(",")) {
+      t = `${colonParts[0]}:${colonParts[1]}:${colonParts[2]},${colonParts[3]}`;
+    } else if (colonParts.length === 3 && !t.includes(",") && colonParts[2].length === 3) {
+      // Handle MM:SS:mmm (e.g. 00:03:094 -> 00:00:03,094)
+      t = `00:${colonParts[0]}:${colonParts[1]},${colonParts[2]}`;
+    } else if (colonParts.length === 2) {
+      t = "00:" + t;
     }
-    if (!formatted.includes(",")) {
-      formatted += ",000";
+
+    if (!t.includes(",")) {
+      t += ",000";
     } else {
-      const subParts = formatted.split(",");
-      if (subParts[1].length < 3) {
-        subParts[1] = subParts[1].padEnd(3, "0");
-        formatted = subParts.join(",");
-      } else if (subParts[1].length > 3) {
-        subParts[1] = subParts[1].substring(0, 3);
-        formatted = subParts.join(",");
-      }
+      const subParts = t.split(",");
+      subParts[1] = subParts[1].padEnd(3, "0").substring(0, 3);
+      t = subParts.join(",");
     }
-    const mainParts = formatted.split(",")[0].split(":");
+    const mainParts = t.split(",")[0].split(":");
     const h = (mainParts[0] || "00").padStart(2, "0");
     const m = (mainParts[1] || "00").padStart(2, "0");
     const s = (mainParts[2] || "00").padStart(2, "0");
-    return `${h}:${m}:${s},${formatted.split(",")[1] || "000"}`;
+    return `${h}:${m}:${s},${t.split(",")[1] || "000"}`;
   }
 
-  const timeRegex = /(\d{1,2}:\d{2}:\d{2}(?:[,\.]\d{1,3})?|\d{1,2}:\d{2}(?:[,\.]\d{1,3})?)\s*--?>\s*(\d{1,2}:\d{2}:\d{2}(?:[,\.]\d{1,3})?|\d{1,2}:\d{2}(?:[,\.]\d{1,3})?)/;
+  const singleTime = String.raw`\d{1,2}:\d{2}:\d{2}:\d{1,3}|\d{1,2}:\d{2}:\d{3}|\d{1,2}:\d{2}:\d{2}(?:[,\.]\d{1,3})?|\d{1,2}:\d{2}(?:[,\.]\d{1,3})?`;
+  const timeRegex = new RegExp(`(${singleTime})\\s*--?>\\s*(${singleTime})`);
 
   const lines = srtContent.split(/\r?\n/);
   let currentStart: string | null = null;
